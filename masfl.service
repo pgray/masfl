@@ -1,0 +1,12 @@
+[Unit]
+Description=masfl - automatic swap management for Linux
+After=local-fs.target
+
+[Service]
+Type=simple
+ExecStart=/usr/local/bin/masfl
+Restart=on-failure
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target
