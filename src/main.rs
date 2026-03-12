@@ -129,10 +129,10 @@ fn find_managed_swaps(swap_dir: &Path) -> Vec<ManagedSwap> {
     if let Ok(entries) = fs::read_dir(swap_dir) {
         for entry in entries.flatten() {
             let path = entry.path();
-            if let Some(name) = path.file_name().and_then(|n| n.to_str()) {
-                if name.starts_with("swap.") {
-                    swaps.push(ManagedSwap { path });
-                }
+            if let Some(name) = path.file_name().and_then(|n| n.to_str())
+                && name.starts_with("swap.")
+            {
+                swaps.push(ManagedSwap { path });
             }
         }
     }
@@ -146,20 +146,15 @@ fn next_swap_index(swap_dir: &Path) -> u32 {
     let mut max_index = 0;
 
     for swap in &managed {
-        if let Some(name) = swap.path.file_name().and_then(|n| n.to_str()) {
-            if let Some(idx_str) = name.strip_prefix("swap.") {
-                if let Ok(idx) = idx_str.parse::<u32>() {
-                    max_index = max_index.max(idx);
-                }
-            }
+        if let Some(name) = swap.path.file_name().and_then(|n| n.to_str())
+            && let Some(idx_str) = name.strip_prefix("swap.")
+            && let Ok(idx) = idx_str.parse::<u32>()
+        {
+            max_index = max_index.max(idx);
         }
     }
 
-    if managed.is_empty() {
-        0
-    } else {
-        max_index + 1
-    }
+    if managed.is_empty() { 0 } else { max_index + 1 }
 }
 
 fn create_swap_file(path: &Path, size: &str, dry_run: bool) -> io::Result<()> {
@@ -265,15 +260,15 @@ fn main() {
     signal_hook(&RUNNING);
 
     // Ensure swap directory exists
-    if !args.dry_run {
-        if let Err(e) = fs::create_dir_all(&args.swap_dir) {
-            error!(
-                "failed to create swap directory {}: {}",
-                args.swap_dir.display(),
-                e
-            );
-            std::process::exit(1);
-        }
+    if !args.dry_run
+        && let Err(e) = fs::create_dir_all(&args.swap_dir)
+    {
+        error!(
+            "failed to create swap directory {}: {}",
+            args.swap_dir.display(),
+            e
+        );
+        std::process::exit(1);
     }
 
     // Reconcile state: ensure existing files are actually swapon
@@ -286,7 +281,10 @@ fn main() {
         for swap in &managed {
             if !is_swap_active(&swap.path) {
                 if args.dry_run {
-                    info!("[dry-run] would activate existing swap: {}", swap.path.display());
+                    info!(
+                        "[dry-run] would activate existing swap: {}",
+                        swap.path.display()
+                    );
                 } else {
                     info!("activating existing swap: {}", swap.path.display());
                     let _ = Command::new("swapon").arg(&swap.path).status();
@@ -415,17 +413,16 @@ fn check_and_manage(args: &Args, psi_available: bool) -> io::Result<()> {
             0.0
         };
 
-        if swap_usage_pct < 5.0 {
-            if let Some(last) = managed.last() {
-                if is_swap_active(&last.path) || args.dry_run {
-                    info!(
-                        "low pressure and low swap usage ({:.1}%), removing swap file",
-                        swap_usage_pct
-                    );
-                    if let Err(e) = remove_swap_file(&last.path, args.dry_run) {
-                        error!("failed to remove swap file: {}", e);
-                    }
-                }
+        if swap_usage_pct < 5.0
+            && let Some(last) = managed.last()
+            && (is_swap_active(&last.path) || args.dry_run)
+        {
+            info!(
+                "low pressure and low swap usage ({:.1}%), removing swap file",
+                swap_usage_pct
+            );
+            if let Err(e) = remove_swap_file(&last.path, args.dry_run) {
+                error!("failed to remove swap file: {}", e);
             }
         }
     }
