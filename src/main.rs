@@ -43,6 +43,10 @@ struct Args {
     #[arg(long, default_value_t = 50)]
     mem_threshold_high: u64,
 
+    /// Keep swap files in place on exit (reused on next start)
+    #[arg(long)]
+    keep_swap: bool,
+
     /// Log what would be done without making changes
     #[arg(long)]
     dry_run: bool,
@@ -313,7 +317,11 @@ fn main() {
     }
 
     info!("masfl shutting down");
-    cleanup_on_exit(&args);
+    if args.keep_swap {
+        info!("--keep-swap enabled, leaving swap files in place");
+    } else {
+        cleanup_on_exit(&args);
+    }
 }
 
 fn signal_hook(running: &'static AtomicBool) {
