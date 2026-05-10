@@ -13,6 +13,14 @@ macOS dynamically creates and removes swap files so users never have to think ab
 
 ## install
 
+### quick install
+
+```sh
+curl -fsSL https://raw.githubusercontent.com/pgray/masfl/main/install.sh | bash
+```
+
+Downloads the latest release for your architecture (`x86_64` or `aarch64`), installs the static-musl binary to `/usr/local/bin/masfl`, writes the systemd unit to `/etc/systemd/system/masfl.service`, and runs `systemctl daemon-reload`. The script uses `sudo` for the privileged steps and prints each action as it goes. Works on Debian, Ubuntu, Arch, Fedora, Alpine, etc. After it finishes, run `sudo systemctl enable --now masfl` to start the service.
+
 ### from release
 
 Download the latest binary from [releases](https://github.com/pgray/masfl/releases) and install:
